@@ -256,7 +256,7 @@ export function StylePanel({
         <div
           role="group"
           aria-labelledby="style-color-label"
-          className="grid grid-cols-7 gap-1.5 sm:gap-2"
+          className="grid grid-cols-7 gap-1 sm:gap-2"
         >
           {TEXT_COLORS.map((color) => {
             const isActive = state.textColorId === color.id;
@@ -274,8 +274,8 @@ export function StylePanel({
                 style={{ backgroundColor: color.hex }}
                 className={
                   isActive
-                    ? 'flex aspect-square w-full max-w-11 min-w-[38px] items-center justify-center justify-self-center rounded-full border border-foreground/25 ring-2 ring-primary ring-offset-2 ring-offset-card transition-calm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                    : 'flex aspect-square w-full max-w-11 min-w-[38px] items-center justify-center justify-self-center rounded-full border border-foreground/20 transition-calm hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card'
+                    ? 'flex aspect-square w-full max-w-11 min-h-[40px] min-w-[40px] items-center justify-center justify-self-center rounded-full border border-foreground/25 ring-2 ring-primary ring-offset-2 ring-offset-card transition-calm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                    : 'flex aspect-square w-full max-w-11 min-h-[40px] min-w-[40px] items-center justify-center justify-self-center rounded-full border border-foreground/20 transition-calm hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card'
                 }
               >
                 {isActive ? (

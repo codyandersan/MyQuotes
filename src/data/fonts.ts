@@ -39,7 +39,7 @@ export const FONTS: FontOption[] = [
     cssFamily: "'Kalam', 'Noto Sans Devanagari', cursive",
     weight: 400,
     lineHeight: 1.6,
-    sizeScale: 0.97,
+    sizeScale: 0.90,
   },
   {
     id: 'rozha',
@@ -48,7 +48,7 @@ export const FONTS: FontOption[] = [
     family: 'Rozha One',
     cssFamily: "'Rozha One', 'Noto Serif Devanagari', serif",
     weight: 400,
-    lineHeight: 1.48,
+    lineHeight: 1.56,
     sizeScale: 1.02,
   },
   {
@@ -58,7 +58,7 @@ export const FONTS: FontOption[] = [
     family: 'Yatra One',
     cssFamily: "'Yatra One', 'Noto Serif Devanagari', serif",
     weight: 400,
-    lineHeight: 1.52,
+    lineHeight: 1.58,
     sizeScale: 0.99,
   },
 ];

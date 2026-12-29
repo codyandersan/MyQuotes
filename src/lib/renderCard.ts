@@ -113,9 +113,16 @@ export async function ensureFontLoaded(
   await Promise.race([loadPromise, timeoutPromise]);
 }
 
+export function evictImageCache(src: string): void {
+  imageCache.delete(src);
+}
+
 export function loadImage(src: string): Promise<HTMLImageElement> {
-  const cached = imageCache.get(src);
-  if (cached) return cached;
+  const shouldCache = !src.startsWith('blob:');
+  if (shouldCache) {
+    const cached = imageCache.get(src);
+    if (cached) return cached;
+  }
 
   const promise = new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
@@ -125,13 +132,17 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
     img.decoding = 'async';
     img.onload = () => resolve(img);
     img.onerror = () => {
-      imageCache.delete(src);
+      if (shouldCache) {
+        imageCache.delete(src);
+      }
       reject(new Error(`Failed to load background image: ${src}`));
     };
     img.src = src;
   });
 
-  imageCache.set(src, promise);
+  if (shouldCache) {
+    imageCache.set(src, promise);
+  }
   return promise;
 }
 
@@ -985,8 +996,20 @@ export async function renderCardToCanvas(
   ctx.clearRect(0, 0, width, height);
 
   // 1. Background layer
+  const drawContrastFallback = (bgItem: BackgroundItem | null): void => {
+    if (textColor.isDarkText) {
+      drawParchment(ctx, width, height, bgItem);
+    } else {
+      ctx.fillStyle = '#26211c';
+      ctx.fillRect(0, 0, width, height);
+      overlayPaperGrain(ctx, width, height, 0.045);
+    }
+  };
+
   if (loadedImg) {
     drawCoverImage(ctx, loadedImg, width, height);
+  } else if (state.backgroundKind === 'upload') {
+    drawContrastFallback(null);
   } else if (background) {
     switch (background.kind) {
       case 'gradient':
@@ -1014,12 +1037,12 @@ export async function renderCardToCanvas(
         drawPatternBackground(ctx, width, height, background.pattern, background);
         break;
       case 'photo':
-        // Photo failed to load — render calm fallback paper.
-        drawParchment(ctx, width, height, background);
+        // Photo failed to load — match fallback luminance to text color so ink stays legible offline.
+        drawContrastFallback(background);
         break;
     }
   } else {
-    drawParchment(ctx, width, height, null);
+    drawContrastFallback(null);
   }
 
   // 2. Readability scrim layer honoring dark vs. light ink

@@ -134,3 +134,14 @@ export interface SavedQuoteEntry {
   thumbnailDataUrl: string;
   savedAt: number;
 }
+
+export interface BackupPayload {
+  version: 1;
+  app: 'MyQuote';
+  exportedAt: string;
+  settings: AppSettings;
+  draft: QuoteCardState | null;
+  quotes: SavedQuoteEntry[];
+  uploadedImages: Record<string, string>;
+}
+

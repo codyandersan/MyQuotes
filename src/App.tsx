@@ -25,15 +25,18 @@ import {
   shareOrDownloadCard,
 } from "@/lib/renderCard"
 import {
-  addSavedQuote,
+  addSavedQuoteAsync,
   createDefaultState,
   createQuoteId,
   createSnippet,
-  deleteSavedQuote,
+  deleteSavedQuoteAsync,
+  exportLibraryBackup,
   getUploadedImageUrl,
+  importLibraryBackup,
   loadDraft,
-  loadSavedQuotes,
+  loadSavedQuotesAsync,
   loadSettings,
+  requestPersistentStorage,
   saveDraft,
   saveSettings,
   saveUploadedImage,
@@ -110,9 +113,7 @@ export function App() {
     const base = draft ?? createDefaultState(initialSettings.defaultShowSignature)
     return resolveInitialBackground(base)
   })
-  const [savedQuotes, setSavedQuotes] = useState<SavedQuoteEntry[]>(() =>
-    loadSavedQuotes()
-  )
+  const [savedQuotes, setSavedQuotes] = useState<SavedQuoteEntry[]>([])
   const [activeTab, setActiveTab] = useState<TabId>("write")
   const [uploadedAsset, setUploadedAsset] = useState<{
     id: string
@@ -148,6 +149,28 @@ export function App() {
     }
   }, [])
 
+  // Load saved quotes asynchronously from IndexedDB (with one-time legacy migration).
+  useEffect(() => {
+    let cancelled = false
+    loadSavedQuotesAsync()
+      .then((entries) => {
+        if (!cancelled) {
+          setSavedQuotes(entries)
+        }
+      })
+      .catch((err) => {
+        console.warn("Could not load saved quotes:", err)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Unobtrusively ask the browser to persist storage for quotes and uploaded photos.
+  useEffect(() => {
+    void requestPersistentStorage()
+  }, [])
+
   // Auto-save draft changes with a calm 250ms debounce.
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -178,10 +201,9 @@ export function App() {
     }
   }, [state.uploadedImageId])
 
-  const uploadedImageUrl =
-    state.uploadedImageId && uploadedAsset?.id === state.uploadedImageId
-      ? uploadedAsset.url
-      : null
+  const uploadedImageUrl = state.uploadedImageId
+    ? uploadedAsset?.url ?? null
+    : null
 
   const activeBackground: BackgroundItem | null = useMemo(() => {
     if (state.backgroundKind === "upload") return null
@@ -292,7 +314,7 @@ export function App() {
         thumbnailDataUrl,
         savedAt: Date.now(),
       }
-      const next = addSavedQuote(entry)
+      const next = await addSavedQuoteAsync(entry)
       setSavedQuotes(next)
       return true
     } catch (err) {
@@ -312,12 +334,14 @@ export function App() {
         uploadedImageUrl,
         effectiveSignature
       )
-      void persistSnapshot()
       const outcome = await shareOrDownloadCard(
         blob,
         createExportFilename(state.aspectRatio),
         state.text
       )
+      if (outcome === "shared" || outcome === "downloaded") {
+        void persistSnapshot()
+      }
       if (outcome === "shared") {
         setShareFeedback({ kind: "success", message: "Shared!" })
       } else if (outcome === "downloaded") {
@@ -466,27 +490,58 @@ export function App() {
   )
 
   const handleDeleteSavedQuote = useCallback(
-    (id: string) => {
-      const next = deleteSavedQuote(id)
-      setSavedQuotes(next)
-      showNotice({ kind: "info", message: "Quote deleted." })
+    async (id: string) => {
+      try {
+        const next = await deleteSavedQuoteAsync(id)
+        setSavedQuotes(next)
+        showNotice({ kind: "info", message: "Quote deleted." })
+      } catch (err) {
+        console.warn("Failed deleting saved quote:", err)
+        showNotice({
+          kind: "error",
+          message: "Could not delete quote. Please try again.",
+        })
+      }
     },
     [showNotice]
   )
 
   const handleSaveSettings = useCallback(
     (nextSettings: AppSettings) => {
+      const defaultShowChanged =
+        nextSettings.defaultShowSignature !== settings.defaultShowSignature
       saveSettings(nextSettings)
       setSettings(nextSettings)
-      setState((prev) => ({
-        ...prev,
-        showSignature: nextSettings.defaultShowSignature,
-        updatedAt: Date.now(),
-      }))
+      if (defaultShowChanged) {
+        setState((prev) => ({
+          ...prev,
+          showSignature: nextSettings.defaultShowSignature,
+          updatedAt: Date.now(),
+        }))
+      }
       showNotice({ kind: "success", message: "Settings saved." })
     },
-    [showNotice]
+    [settings.defaultShowSignature, showNotice]
   )
+
+  const handleExportBackup = useCallback(async () => {
+    const result = await exportLibraryBackup()
+    downloadBlob(result.blob, result.filename)
+    return { quoteCount: result.quoteCount, imageCount: result.imageCount }
+  }, [])
+
+  const handleImportBackup = useCallback(async (file: File) => {
+    const result = await importLibraryBackup(file)
+    setSavedQuotes(result.quotes)
+    if (result.settingsUpdated) {
+      setSettings(result.settings)
+    }
+    return {
+      importedQuotes: result.importedQuotes,
+      importedImages: result.importedImages,
+      settingsUpdated: result.settingsUpdated,
+    }
+  }, [])
 
   const selectedBackgroundId =
     state.backgroundKind === "upload" ? UPLOAD_TILE_ID : state.backgroundId
@@ -499,7 +554,7 @@ export function App() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-4 safe-bottom sm:px-6 lg:grid lg:grid-cols-[minmax(0,460px)_minmax(0,480px)] lg:items-start lg:justify-between lg:gap-8 lg:py-8">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 pt-4 safe-bottom sm:px-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,460px)_minmax(0,480px)] lg:items-start lg:justify-between lg:gap-8 lg:py-8">
         <div className="w-full lg:sticky lg:top-20 lg:max-w-[460px]">
           <PreviewCard
             state={state}
@@ -583,7 +638,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 z-40 w-max max-w-[calc(100%-2rem)] -translate-x-1/2"
+          className="pointer-events-none fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 z-40 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 lg:top-auto lg:bottom-6"
         >
           <div
             className={
@@ -610,8 +665,11 @@ export function App() {
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         settings={settings}
+        savedCount={savedQuotes.length}
         isDesktop={isDesktop}
         onSave={handleSaveSettings}
+        onExportBackup={handleExportBackup}
+        onImportBackup={handleImportBackup}
       />
 
       <SavedQuotesSheet
@@ -621,7 +679,9 @@ export function App() {
         activeQuoteId={state.id}
         isDesktop={isDesktop}
         onSelect={handleSelectSavedQuote}
-        onDelete={handleDeleteSavedQuote}
+        onDelete={(id) => {
+          void handleDeleteSavedQuote(id)
+        }}
         onStartWriting={() => setActiveTab("write")}
       />
     </div>

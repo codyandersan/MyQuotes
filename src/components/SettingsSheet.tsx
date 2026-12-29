@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from "react"
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react"
+import { Download, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
 import {
   Sheet,
   SheetContent,
@@ -12,29 +14,61 @@ import {
 import { Switch } from "@/components/ui/switch"
 import type { AppSettings } from "@/types/quote"
 
+interface BackupStatus {
+  kind: "success" | "error"
+  message: string
+}
+
+interface ExportBackupResult {
+  quoteCount: number
+  imageCount: number
+}
+
+interface ImportBackupResult {
+  importedQuotes: number
+  importedImages: number
+  settingsUpdated: boolean
+}
+
 interface SettingsSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   settings: AppSettings
+  savedCount: number
   isDesktop: boolean
   onSave: (settings: AppSettings) => void
+  onExportBackup: () => Promise<ExportBackupResult>
+  onImportBackup: (file: File) => Promise<ImportBackupResult>
 }
 
 interface SettingsFormProps {
   initialSettings: AppSettings
+  savedCount: number
   onSave: (settings: AppSettings) => void
+  onExportBackup: () => Promise<ExportBackupResult>
+  onImportBackup: (file: File) => Promise<ImportBackupResult>
   onClose: () => void
+}
+
+function formatQuoteCount(count: number): string {
+  return `${count} ${count === 1 ? "quote" : "quotes"}`
 }
 
 function SettingsForm({
   initialSettings,
+  savedCount,
   onSave,
+  onExportBackup,
+  onImportBackup,
   onClose,
 }: SettingsFormProps) {
   const [signature, setSignature] = useState(initialSettings.signature)
   const [showOnCard, setShowOnCard] = useState(
     initialSettings.defaultShowSignature
   )
+  const [backupBusy, setBackupBusy] = useState<"export" | "import" | null>(null)
+  const [backupStatus, setBackupStatus] = useState<BackupStatus | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -45,9 +79,58 @@ function SettingsForm({
     onClose()
   }
 
+  const handleExportClick = async () => {
+    if (backupBusy !== null) return
+    setBackupBusy("export")
+    setBackupStatus(null)
+    try {
+      const result = await onExportBackup()
+      setBackupStatus({
+        kind: "success",
+        message: `Exported ${formatQuoteCount(result.quoteCount)}.`,
+      })
+    } catch (err) {
+      console.warn("Failed exporting backup:", err)
+      setBackupStatus({
+        kind: "error",
+        message: "Could not export backup. Please try again.",
+      })
+    } finally {
+      setBackupBusy(null)
+    }
+  }
+
+  const handleImportClick = () => {
+    if (backupBusy !== null) return
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file || backupBusy !== null) return
+    setBackupBusy("import")
+    setBackupStatus(null)
+    try {
+      const result = await onImportBackup(file)
+      setBackupStatus({
+        kind: "success",
+        message: `Imported ${formatQuoteCount(result.importedQuotes)}.`,
+      })
+    } catch (err) {
+      console.warn("Failed importing backup:", err)
+      setBackupStatus({
+        kind: "error",
+        message: "Could not read backup file. Choose a valid MyQuote JSON file.",
+      })
+    } finally {
+      setBackupBusy(null)
+    }
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
-      <SheetHeader className="border-b border-border px-5 py-4 pr-12">
+    <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
+      <SheetHeader className="border-b border-border px-5 py-4 pr-14">
         <SheetTitle className="text-base font-semibold text-foreground">
           Settings
         </SheetTitle>
@@ -56,7 +139,7 @@ function SettingsForm({
         </SheetDescription>
       </SheetHeader>
 
-      <div className="flex flex-col gap-6 px-5 py-5">
+      <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
         <div className="flex flex-col gap-2">
           <label
             htmlFor="settings-signature"
@@ -91,6 +174,74 @@ function SettingsForm({
           />
         </div>
 
+        <Separator />
+
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-medium text-foreground">Backup</h3>
+            {savedCount > 0 && (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {formatQuoteCount(savedCount)}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Save a copy of your quotes to keep them safe.
+          </p>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => {
+              void handleFileChange(event)
+            }}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={backupBusy !== null}
+              onClick={() => {
+                void handleExportClick()
+              }}
+              className="min-h-[48px] gap-2 rounded-lg border-border bg-background text-sm font-medium text-foreground transition-colors duration-[190ms] hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
+            >
+              <Download className="size-4 shrink-0" aria-hidden="true" />
+              <span>{backupBusy === "export" ? "Exporting..." : "Export backup"}</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={backupBusy !== null}
+              onClick={handleImportClick}
+              className="min-h-[48px] gap-2 rounded-lg border-border bg-background text-sm font-medium text-foreground transition-colors duration-[190ms] hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transition-none"
+            >
+              <Upload className="size-4 shrink-0" aria-hidden="true" />
+              <span>{backupBusy === "import" ? "Importing..." : "Import backup"}</span>
+            </Button>
+          </div>
+
+          {backupStatus && (
+            <p
+              role="status"
+              aria-live="polite"
+              className={
+                backupStatus.kind === "error"
+                  ? "text-xs font-medium text-destructive"
+                  : "text-xs font-medium text-success"
+              }
+            >
+              {backupStatus.message}
+            </p>
+          )}
+        </div>
+
         <p className="text-xs text-muted-foreground">
           Saved only on this device.
         </p>
@@ -112,8 +263,11 @@ export function SettingsSheet({
   open,
   onOpenChange,
   settings,
+  savedCount,
   isDesktop,
   onSave,
+  onExportBackup,
+  onImportBackup,
 }: SettingsSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -122,14 +276,17 @@ export function SettingsSheet({
         className={
           isDesktop
             ? "flex flex-col gap-0 border-l border-border bg-card p-0 sm:max-w-sm"
-            : "flex flex-col gap-0 rounded-t-xl border-t border-border bg-card p-0 safe-bottom"
+            : "flex max-h-[90dvh] flex-col gap-0 rounded-t-xl border-t border-border bg-card p-0 safe-bottom"
         }
       >
         {open && (
           <SettingsForm
             key={`${settings.signature}-${settings.defaultShowSignature ? "1" : "0"}`}
             initialSettings={settings}
+            savedCount={savedCount}
             onSave={onSave}
+            onExportBackup={onExportBackup}
+            onImportBackup={onImportBackup}
             onClose={() => onOpenChange(false)}
           />
         )}

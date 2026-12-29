@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookmarkPlus,
@@ -38,9 +39,29 @@ export function SharePanel({
   onSaveQuote,
   onNewQuote,
 }: SharePanelProps) {
+  const [confirmingNew, setConfirmingNew] = useState(false);
+
   const isBusy = busyAction !== null;
   const actionsDisabled = !hasText || isBusy;
+  const isConfirmingNew = hasText && confirmingNew;
   const dimensions = aspectRatio === '4:5' ? '1080 × 1350' : '1080 × 1080';
+
+  useEffect(() => {
+    if (!isConfirmingNew) return;
+    const timer = window.setTimeout(() => {
+      setConfirmingNew(false);
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [isConfirmingNew]);
+
+  const handleNewQuoteClick = () => {
+    if (hasText && !isConfirmingNew) {
+      setConfirmingNew(true);
+      return;
+    }
+    setConfirmingNew(false);
+    onNewQuote();
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -181,11 +202,17 @@ export function SharePanel({
         type="button"
         variant="ghost"
         disabled={isBusy}
-        onClick={onNewQuote}
-        className="min-h-[48px] w-full gap-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        onClick={handleNewQuoteClick}
+        onBlur={() => setConfirmingNew(false)}
+        aria-label={isConfirmingNew ? 'Confirm start fresh' : 'New quote'}
+        className={
+          isConfirmingNew
+            ? 'min-h-[48px] w-full gap-2 rounded-xl border border-destructive/25 bg-destructive-subtle text-sm font-medium text-destructive hover:bg-destructive-subtle hover:text-destructive transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
+            : 'min-h-[48px] w-full gap-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
+        }
       >
         <FilePlus2 className="size-4 shrink-0" aria-hidden="true" />
-        <span>New quote</span>
+        <span>{isConfirmingNew ? 'Start fresh?' : 'New quote'}</span>
       </Button>
     </div>
   );

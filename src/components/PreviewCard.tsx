@@ -77,8 +77,8 @@ export function PreviewCard({
 
   const aspectClass =
     state.aspectRatio === "4:5"
-      ? "aspect-[4/5] w-auto max-w-full max-h-[300px] sm:max-h-[380px] lg:max-h-none lg:w-full"
-      : "aspect-square w-auto max-w-full max-h-[290px] sm:max-h-[360px] lg:max-h-none lg:w-full"
+      ? "aspect-[4/5] w-auto max-w-full max-h-[300px] sm:max-h-[380px] md:max-h-[460px] lg:max-h-none lg:w-full"
+      : "aspect-square w-auto max-w-full max-h-[290px] sm:max-h-[360px] md:max-h-[420px] lg:max-h-none lg:w-full"
 
   return (
     <section

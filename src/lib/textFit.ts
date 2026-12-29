@@ -150,7 +150,15 @@ export function wrapHindiText(
     }
   }
 
-  return result;
+  let start = 0;
+  while (start < result.length && result[start].trim().length === 0) {
+    start += 1;
+  }
+  let end = result.length;
+  while (end > start && result[end - 1].trim().length === 0) {
+    end -= 1;
+  }
+  return result.slice(start, end);
 }
 
 function setCanvasFont(
@@ -262,7 +270,11 @@ export function autoFitCardText(
 ): FitTextResult {
   const safeWidth = Math.max(40, maxWidth);
   const safeHeight = Math.max(40, maxHeight);
-  const cleanText = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const cleanText = text
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/^(?:[ \t]*\n)+/, '')
+    .replace(/(?:\n[ \t]*)+$/, '');
 
   const rawLength = cleanText.trim().length;
   const hardParagraphs = cleanText.split('\n').length;
