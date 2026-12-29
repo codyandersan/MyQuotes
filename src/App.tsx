@@ -516,9 +516,9 @@ export function App() {
           <TabBar activeTab={activeTab} onChange={setActiveTab} />
 
           <div
-            id={`tabpanel-${activeTab}`}
+            id={`tabpanel-${activeTab === "share" ? "export" : activeTab}`}
             role="tabpanel"
-            aria-labelledby={`tab-${activeTab}`}
+            aria-labelledby={`tab-${activeTab === "share" ? "export" : activeTab}`}
             className="p-4 sm:p-5"
           >
             {activeTab === "write" && (

@@ -20,6 +20,13 @@ interface TabBarProps {
   onChange: (tab: TabId) => void
 }
 
+const TAB_DOM_KEYS: Record<TabId, string> = {
+  write: "write",
+  background: "background",
+  style: "style",
+  share: "export",
+}
+
 export function TabBar({ activeTab, onChange }: TabBarProps) {
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
@@ -41,7 +48,7 @@ export function TabBar({ activeTab, onChange }: TabBarProps) {
         event.preventDefault()
         const nextTab = TABS[nextIndex]
         onChange(nextTab.id)
-        const nextButton = document.getElementById(`tab-${nextTab.id}`)
+        const nextButton = document.getElementById(`tab-${TAB_DOM_KEYS[nextTab.id]}`)
         nextButton?.focus()
       }
     },
@@ -57,14 +64,15 @@ export function TabBar({ activeTab, onChange }: TabBarProps) {
     >
       {TABS.map(({ id, label, Icon }) => {
         const isActive = activeTab === id
+        const domKey = TAB_DOM_KEYS[id]
         return (
           <button
             key={id}
-            id={`tab-${id}`}
+            id={`tab-${domKey}`}
             type="button"
             role="tab"
             aria-selected={isActive}
-            aria-controls={`tabpanel-${id}`}
+            aria-controls={`tabpanel-${domKey}`}
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(id)}
             className={
