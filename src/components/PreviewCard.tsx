@@ -8,6 +8,7 @@ interface PreviewCardProps {
   background: BackgroundItem | null
   uploadedImageUrl: string | null
   signature: string
+  isCompacted?: boolean
 }
 
 export function PreviewCard({
@@ -15,6 +16,7 @@ export function PreviewCard({
   background,
   uploadedImageUrl,
   signature,
+  isCompacted = false,
 }: PreviewCardProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const renderSeqRef = useRef(0)
@@ -77,16 +79,24 @@ export function PreviewCard({
 
   const aspectClass =
     state.aspectRatio === "4:5"
-      ? "aspect-[4/5] w-auto max-w-full max-h-[300px] sm:max-h-[380px] md:max-h-[460px] lg:max-h-none lg:w-full"
-      : "aspect-square w-auto max-w-full max-h-[290px] sm:max-h-[360px] md:max-h-[420px] lg:max-h-none lg:w-full"
+      ? isCompacted
+        ? "aspect-[4/5] w-auto max-w-full max-h-[168px] lg:max-h-none lg:w-full"
+        : "aspect-[4/5] w-auto max-w-full max-h-[300px] sm:max-h-[380px] md:max-h-[460px] lg:max-h-none lg:w-full"
+      : isCompacted
+        ? "aspect-square w-auto max-w-full max-h-[168px] lg:max-h-none lg:w-full"
+        : "aspect-square w-auto max-w-full max-h-[290px] sm:max-h-[360px] md:max-h-[420px] lg:max-h-none lg:w-full"
+
+  const stagePaddingClass = isCompacted
+    ? "px-3 py-1.5 lg:p-6"
+    : "p-3 sm:p-4 lg:p-6"
 
   return (
     <section
       aria-label="Live quote card preview"
-      className="paper-stage flex w-full flex-col items-center justify-center rounded-xl p-4 sm:p-5 lg:p-6"
+      className={`paper-stage flex w-full flex-col items-center justify-center rounded-xl transition-[max-height,padding,border-color] duration-200 ease-out motion-reduce:transition-none ${stagePaddingClass}`}
     >
       <div
-        className={`quote-canvas-frame relative overflow-hidden rounded-md bg-stage ${aspectClass}`}
+        className={`quote-canvas-frame relative overflow-hidden rounded-md bg-stage transition-[max-height,padding,border-color] duration-200 ease-out motion-reduce:transition-none ${aspectClass}`}
       >
         <canvas
           ref={canvasRef}

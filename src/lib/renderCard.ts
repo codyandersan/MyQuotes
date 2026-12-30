@@ -1090,7 +1090,7 @@ export async function renderCardToCanvas(
   const isEmpty = state.text.trim().length === 0;
   const displayText = isEmpty ? DEFAULT_QUOTE_SAMPLE : state.text;
   const cleanSignature = options.signature?.trim() ?? '';
-  const hasSignature = state.showSignature && cleanSignature.length > 0 && !isEmpty;
+  const hasSignature = state.showSignature && cleanSignature.length > 0;
 
   const padX = Math.round(width * 0.095);
   const padY = Math.round(height * 0.11);
@@ -1161,7 +1161,8 @@ export async function renderCardToCanvas(
     const signatureText = `— ${cleanSignature}`;
     const sigY =
       firstLineY + Math.max(1, fit.lines.length) * fit.lineHeightPx + fit.signatureGap;
-    ctx.globalAlpha = textColor.isDarkText ? 0.82 : 0.9;
+    const baseSigAlpha = textColor.isDarkText ? 0.82 : 0.9;
+    ctx.globalAlpha = isEmpty ? baseSigAlpha * 0.65 : baseSigAlpha;
     if (!textColor.isDarkText) {
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = 2.5 * shadowScale;

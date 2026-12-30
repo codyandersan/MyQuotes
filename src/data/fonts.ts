@@ -61,6 +61,36 @@ export const FONTS: FontOption[] = [
     lineHeight: 1.58,
     sizeScale: 0.99,
   },
+  {
+    id: 'amita',
+    label: 'Callig',
+    sample: 'अ',
+    family: 'Amita',
+    cssFamily: "'Amita', 'Noto Serif Devanagari', cursive",
+    weight: 400,
+    lineHeight: 1.72,
+    sizeScale: 0.94,
+  },
+  {
+    id: 'tillana',
+    label: 'Script',
+    sample: 'अ',
+    family: 'Tillana',
+    cssFamily: "'Tillana', 'Noto Sans Devanagari', cursive",
+    weight: 500,
+    lineHeight: 1.62,
+    sizeScale: 0.92,
+  },
+  {
+    id: 'inknut',
+    label: 'Woodcut',
+    sample: 'अ',
+    family: 'Inknut Antiqua',
+    cssFamily: "'Inknut Antiqua', 'Noto Serif Devanagari', serif",
+    weight: 600,
+    lineHeight: 1.68,
+    sizeScale: 0.84,
+  },
 ];
 
 export const TEXT_COLORS: TextColorOption[] = [

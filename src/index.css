@@ -69,60 +69,60 @@
 :root {
   color-scheme: light;
 
-  /* Core warm paper palette (verified WCAG AA >= 4.5:1 text pairs) */
-  --background: #f6f2eb;
-  --surface: #fffdf9;
-  --card: #fffdf9;
-  --card-foreground: #221f1c;
-  --popover: #fffdf9;
-  --popover-foreground: #221f1c;
-  --stage: #ebe5da;
+  /* Core Botanical Slate & Chalk palette (verified WCAG AA+ text pairs) */
+  --background: #f3f4f2;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card-foreground: #171a18;
+  --popover: #ffffff;
+  --popover-foreground: #171a18;
+  --stage: #e6e9e5;
 
-  --secondary: #ede7dc;
-  --secondary-foreground: #221f1c;
-  --muted: #ede7dc;
-  --muted-foreground: #5e574e;
-  --accent: #ede7dc;
-  --accent-foreground: #221f1c;
+  --secondary: #eceeeb;
+  --secondary-foreground: #171a18;
+  --muted: #eceeeb;
+  --muted-foreground: #505753;
+  --accent: #eceeeb;
+  --accent-foreground: #171a18;
 
-  --foreground: #221f1c;
-  --border: #dfd7ca;
-  --border-strong: #8d8272;
-  --input: #dfd7ca;
+  --foreground: #171a18;
+  --border: #d5dad6;
+  --border-strong: #7d8680;
+  --input: #d5dad6;
 
-  /* Restrained terracotta accent for active & primary controls only */
-  --primary: #9b4429;
-  --primary-hover: #843820;
-  --primary-foreground: #fffdf9;
-  --primary-subtle: #f3e6e0;
-  --ring: #9b4429;
+  /* Deep botanical pine accent for active & primary controls only */
+  --primary: #1f4f3f;
+  --primary-hover: #173c30;
+  --primary-foreground: #ffffff;
+  --primary-subtle: #e4eeea;
+  --ring: #1f4f3f;
 
   /* Status tokens */
-  --destructive: #a62c2b;
-  --destructive-foreground: #fffdf9;
+  --destructive: #9f2929;
+  --destructive-foreground: #ffffff;
   --destructive-subtle: #f9ecec;
-  --success: #275d3f;
-  --success-subtle: #e8f2ec;
+  --success: #1f5c3a;
+  --success-subtle: #e5f2ea;
 
-  /* Neutral warm ramp for shadcn compatibility */
-  --chart-1: #9b4429;
-  --chart-2: #8d8272;
-  --chart-3: #5e574e;
-  --chart-4: #b99976;
-  --chart-5: #275d3f;
+  /* Neutral slate ramp for shadcn compatibility */
+  --chart-1: #1f4f3f;
+  --chart-2: #7d8680;
+  --chart-3: #505753;
+  --chart-4: #9aa59e;
+  --chart-5: #1f5c3a;
 
-  --sidebar: #fffdf9;
-  --sidebar-foreground: #221f1c;
-  --sidebar-primary: #9b4429;
-  --sidebar-primary-foreground: #fffdf9;
-  --sidebar-accent: #ede7dc;
-  --sidebar-accent-foreground: #221f1c;
-  --sidebar-border: #dfd7ca;
-  --sidebar-ring: #9b4429;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #171a18;
+  --sidebar-primary: #1f4f3f;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eceeeb;
+  --sidebar-accent-foreground: #171a18;
+  --sidebar-border: #d5dad6;
+  --sidebar-ring: #1f4f3f;
 
   /* Geometry & motion */
   --radius: 0.75rem;
-  --shadow-card: 0 1px 2px rgba(34, 31, 28, 0.05), 0 8px 24px -16px rgba(34, 31, 28, 0.14);
+  --shadow-card: 0 1px 2px rgba(23, 26, 24, 0.05), 0 8px 24px -16px rgba(23, 26, 24, 0.14);
   --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
   --duration-normal: 190ms;
@@ -187,7 +187,7 @@
   /* Restrained physical sheet lift reserved solely for the quote preview card */
   .quote-canvas-frame {
     box-shadow: var(--shadow-card);
-    border: 1px solid rgba(34, 31, 28, 0.08);
+    border: 1px solid rgba(23, 26, 24, 0.08);
   }
 
   /* Generous matra-safe Devanagari editor surface */
@@ -200,7 +200,7 @@
     resize: none;
   }
 
-  /* Subtle warm scrollbar for desktop overflow regions */
+  /* Subtle slate scrollbar for desktop overflow regions */
   .calm-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;

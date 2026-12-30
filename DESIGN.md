@@ -1,35 +1,35 @@
 # MyQuote Design System
 
-A calm, luminous, light-mode editorial token system built around warm paper surfaces, crisp hairline boundaries, and generous Devanagari readability. The live quote card is the focal point; all surrounding chrome stays quiet, flat, and unobtrusive.
+A crisp, calm, light-mode editorial token system built around cool-neutral chalk surfaces, architectural mist-sage framing, hairline boundaries, and generous Devanagari readability. The live quote card is the focal point; all surrounding chrome stays quiet, flat, and unobtrusive.
 
 Source of truth: [src/index.css](file:///home/antigravity/codyandersan/MyQuotes/src/index.css) (Tailwind CSS v4 + shadcn/ui `radix-nova` compatible tokens).
 
 ---
 
-## 1. Color Tokens (Light Mode)
+## 1. Color Tokens (Light Mode — Botanical Slate & Chalk)
 
 | Token | Value | Role |
 | --- | --- | --- |
-| `--background` | `#f6f2eb` | Page canvas (warm paper) |
-| `--surface` / `--card` / `--popover` | `#fffdf9` | Elevated ivory sheets, panels, and dialogs |
-| `--stage` | `#ebe5da` | Subtle tonal mat behind the live quote preview card |
-| `--secondary` / `--muted` / `--accent` | `#ede7dc` | Soft stone chips, hover states, inactive fills |
-| `--foreground` | `#221f1c` | Primary ink across headings, labels, and body copy |
-| `--muted-foreground` | `#5e574e` | Secondary labels, helper text, and export metadata |
-| `--border` / `--input` | `#dfd7ca` | Decorative `1px` warm hairlines and structural rules |
-| `--border-strong` | `#8d8272` | High-visibility non-text UI boundaries (swatches, switches) |
-| `--primary` | `#9b4429` | Deep terracotta reserved strictly for active and primary controls |
-| `--primary-hover` | `#843820` | Pressed/hover terracotta state |
-| `--primary-foreground` | `#fffdf9` | Text/icons placed on `--primary` |
-| `--primary-subtle` | `#f3e6e0` | Quiet active tint (e.g., selected chip backing) |
-| `--ring` | `#9b4429` | High-contrast `:focus-visible` outline (`2px` solid, `2px` offset) |
-| `--destructive` | `#a62c2b` | Error text and destructive action affordances |
-| `--destructive-foreground` | `#fffdf9` | Text/icons on `--destructive` |
+| `--background` | `#f3f4f2` | Page canvas (crisp cool-neutral chalk) |
+| `--surface` / `--card` / `--popover` | `#ffffff` | Pure white sheets, panels, and dialogs |
+| `--stage` | `#e6e9e5` | Subtle architectural mist-sage mat behind the live quote preview card |
+| `--secondary` / `--muted` / `--accent` | `#eceeeb` | Soft neutral stone-ash chips, hover states, inactive fills |
+| `--foreground` | `#171a18` | Deep graphite ink across headings, labels, and body copy |
+| `--muted-foreground` | `#505753` | Grounded slate-ash secondary labels, helper text, and export metadata |
+| `--border` / `--input` | `#d5dad6` | Crisp `1px` cool hairline rules and structural dividers |
+| `--border-strong` | `#7d8680` | High-visibility non-text UI boundaries (swatches, switches) |
+| `--primary` | `#1f4f3f` | Deep botanical pine reserved strictly for active and primary controls |
+| `--primary-hover` | `#173c30` | Pressed/hover botanical pine state |
+| `--primary-foreground` | `#ffffff` | Text/icons placed on `--primary` |
+| `--primary-subtle` | `#e4eeea` | Soft sage-tint active backing (e.g., selected chip surface) |
+| `--ring` | `#1f4f3f` | High-contrast `:focus-visible` outline (`2px` solid, `2px` offset) |
+| `--destructive` | `#9f2929` | Deep muted crimson for error text and destructive actions |
+| `--destructive-foreground` | `#ffffff` | Text/icons on `--destructive` |
 | `--destructive-subtle` | `#f9ecec` | Error feedback surface |
-| `--success` | `#275d3f` | Save/share confirmation text and icon |
-| `--success-subtle` | `#e8f2ec` | Success feedback surface |
+| `--success` | `#1f5c3a` | Save/share confirmation text and icon |
+| `--success-subtle` | `#e5f2ea` | Success feedback surface |
 
-**Guardrails:** No purple/indigo accents, no neon glows, no decorative `blur-3xl` shapes, and no terracotta background washes across large layout areas.
+**Guardrails:** No blue/indigo/purple/violet accents, no neon glows, no decorative `blur-3xl` shapes, and no heavy green background washes across large layout areas.
 
 ---
 
@@ -39,34 +39,34 @@ All text pairs exceed AA (`>= 4.5:1`), and non-text interactive boundaries/focus
 
 | Foreground on Background | Hex Pair | Ratio | Level |
 | --- | --- | --- | --- |
-| `--foreground` on `--card` | `#221f1c` / `#fffdf9` | `16.14:1` | AAA |
-| `--foreground` on `--background` | `#221f1c` / `#f6f2eb` | `14.69:1` | AAA |
-| `--foreground` on `--secondary` | `#221f1c` / `#ede7dc` | `13.32:1` | AAA |
-| `--foreground` on `--stage` | `#221f1c` / `#ebe5da` | `13.08:1` | AAA |
-| `--foreground` on `--primary-subtle` | `#221f1c` / `#f3e6e0` | `13.43:1` | AAA |
-| `--muted-foreground` on `--card` | `#5e574e` / `#fffdf9` | `7.01:1` | AAA |
-| `--muted-foreground` on `--background` | `#5e574e` / `#f6f2eb` | `6.38:1` | AA |
-| `--muted-foreground` on `--secondary` | `#5e574e` / `#ede7dc` | `5.79:1` | AA |
-| `--muted-foreground` on `--stage` | `#5e574e` / `#ebe5da` | `5.68:1` | AA |
-| `--primary-foreground` on `--primary` | `#fffdf9` / `#9b4429` | `6.35:1` | AA |
-| `--primary-foreground` on `--primary-hover` | `#fffdf9` / `#843820` | `8.05:1` | AAA |
-| `--primary` on `--card` | `#9b4429` / `#fffdf9` | `6.35:1` | AA |
-| `--primary` on `--background` | `#9b4429` / `#f6f2eb` | `5.79:1` | AA |
-| `--primary` on `--primary-subtle` | `#9b4429` / `#f3e6e0` | `5.29:1` | AA |
-| `--primary` on `--secondary` | `#9b4429` / `#ede7dc` | `5.25:1` | AA |
-| `--destructive` on `--card` | `#a62c2b` / `#fffdf9` | `6.85:1` | AA |
-| `--destructive` on `--background` | `#a62c2b` / `#f6f2eb` | `6.24:1` | AA |
-| `--destructive` on `--destructive-subtle` | `#a62c2b` / `#f9ecec` | `6.05:1` | AA |
-| `--success` on `--card` | `#275d3f` / `#fffdf9` | `7.59:1` | AAA |
-| `--success` on `--background` | `#275d3f` / `#f6f2eb` | `6.91:1` | AA |
-| `--success` on `--success-subtle` | `#275d3f` / `#e8f2ec` | `6.73:1` | AA |
-| `--ring` on `--card` (focus indicator) | `#9b4429` / `#fffdf9` | `6.35:1` | UI Pass |
-| `--ring` on `--background` (focus indicator) | `#9b4429` / `#f6f2eb` | `5.79:1` | UI Pass |
-| `--border-strong` on `--card` (UI edge) | `#8d8272` / `#fffdf9` | `3.71:1` | UI Pass |
-| `--border-strong` on `--background` (UI edge) | `#8d8272` / `#f6f2eb` | `3.38:1` | UI Pass |
-| `::selection` (`--foreground` on `--primary-subtle`) | `#221f1c` / `#f3e6e0` | `13.43:1` | AAA |
+| `--foreground` on `--card` | `#171a18` / `#ffffff` | `17.54:1` | AAA |
+| `--foreground` on `--background` | `#171a18` / `#f3f4f2` | `15.90:1` | AAA |
+| `--foreground` on `--secondary` | `#171a18` / `#eceeeb` | `15.03:1` | AAA |
+| `--foreground` on `--stage` | `#171a18` / `#e6e9e5` | `14.32:1` | AAA |
+| `--foreground` on `--primary-subtle` | `#171a18` / `#e4eeea` | `14.80:1` | AAA |
+| `--muted-foreground` on `--card` | `#505753` / `#ffffff` | `7.42:1` | AAA |
+| `--muted-foreground` on `--background` | `#505753` / `#f3f4f2` | `6.73:1` | AA |
+| `--muted-foreground` on `--secondary` | `#505753` / `#eceeeb` | `6.36:1` | AA |
+| `--muted-foreground` on `--stage` | `#505753` / `#e6e9e5` | `6.06:1` | AA |
+| `--primary-foreground` on `--primary` | `#ffffff` / `#1f4f3f` | `9.34:1` | AAA |
+| `--primary-foreground` on `--primary-hover` | `#ffffff` / `#173c30` | `12.17:1` | AAA |
+| `--primary` on `--card` | `#1f4f3f` / `#ffffff` | `9.34:1` | AAA |
+| `--primary` on `--background` | `#1f4f3f` / `#f3f4f2` | `8.47:1` | AAA |
+| `--primary` on `--primary-subtle` | `#1f4f3f` / `#e4eeea` | `7.88:1` | AAA |
+| `--primary` on `--secondary` | `#1f4f3f` / `#eceeeb` | `8.00:1` | AAA |
+| `--destructive` on `--card` | `#9f2929` / `#ffffff` | `7.44:1` | AAA |
+| `--destructive` on `--background` | `#9f2929` / `#f3f4f2` | `6.74:1` | AA |
+| `--destructive` on `--destructive-subtle` | `#9f2929` / `#f9ecec` | `6.46:1` | AA |
+| `--success` on `--card` | `#1f5c3a` / `#ffffff` | `7.92:1` | AAA |
+| `--success` on `--background` | `#1f5c3a` / `#f3f4f2` | `7.18:1` | AAA |
+| `--success` on `--success-subtle` | `#1f5c3a` / `#e5f2ea` | `6.88:1` | AA |
+| `--ring` on `--card` (focus indicator) | `#1f4f3f` / `#ffffff` | `9.34:1` | UI Pass |
+| `--ring` on `--background` (focus indicator) | `#1f4f3f` / `#f3f4f2` | `8.47:1` | UI Pass |
+| `--border-strong` on `--card` (UI edge) | `#7d8680` / `#ffffff` | `3.75:1` | UI Pass |
+| `--border-strong` on `--background` (UI edge) | `#7d8680` / `#f3f4f2` | `3.40:1` | UI Pass |
+| `::selection` (`--foreground` on `--primary-subtle`) | `#171a18` / `#e4eeea` | `14.80:1` | AAA |
 
-`--border` (`#dfd7ca`, `1.41:1` on `--card`) is strictly decorative for hairlines and dividers; interactive outlines, active swatches, and focus states use `--border-strong` or `--ring`.
+`--border` (`#d5dad6`, `1.42:1` on `--card`) is strictly decorative for hairlines and dividers; interactive outlines, active swatches, and focus states use `--border-strong` or `--ring`.
 
 ---
 
@@ -90,7 +90,7 @@ All text pairs exceed AA (`>= 4.5:1`), and non-text interactive boundaries/focus
   - Small tags/indicators: `--radius-sm` (`6px`) or `--radius-xs` (`4px`).
   - Outer preview stage frame: `--radius-xl` (`16px` / `1rem`).
   - Full pill (`9999px`): reserved strictly for circular color swatches, switches, and compact category pills.
-- **Elevation:** Flat hierarchy using `1px` hairlines (`border-border`) and tonal separation (`--background` -> `--stage` -> `--card`). Only `.quote-canvas-frame` carries `--shadow-card` (`0 1px 2px rgba(34,31,28,0.05), 0 8px 24px -16px rgba(34,31,28,0.14)`). Avoid nested rounded card-inside-card boxes; separate control groups with whitespace and `Separator`.
+- **Elevation:** Flat hierarchy using `1px` hairlines (`border-border`) and tonal separation (`--background` -> `--stage` -> `--card`). Only `.quote-canvas-frame` carries `--shadow-card` (`0 1px 2px rgba(23,26,24,0.05), 0 8px 24px -16px rgba(23,26,24,0.14)`). Avoid nested rounded card-inside-card boxes; separate control groups with whitespace and `Separator`.
 
 ---
 
@@ -108,13 +108,13 @@ All text pairs exceed AA (`>= 4.5:1`), and non-text interactive boundaries/focus
 
 - **Tap targets:** Minimum `48px` height (`min-h-[48px]`) on control buttons, `56px` on primary 4-tab bar items, `54px` on primary Share/Download actions, and `40px × 40px` on circular swatches and category chips.
 - **Safe areas:** Apply `.safe-top` and `.safe-bottom` (`env(safe-area-inset-bottom)`) on header and bottom-anchored navigation/bars for notched devices (`viewport-fit=cover`).
-- **Focus visibility:** Global `:focus-visible` uses a `2px` solid `--ring` (`#9b4429`) with `2px` offset (`>= 5.79:1` contrast). Selected states always pair color with a clear non-color cue (checkmark icon, border rule, or `aria-selected`).
+- **Focus visibility:** Global `:focus-visible` uses a `2px` solid `--ring` (`#1f4f3f`) with `2px` offset (`>= 8.47:1` contrast). Selected states always pair color with a clear non-color cue (checkmark icon, border rule, or `aria-selected`).
 - **Horizontal pill strips:** Use `.no-scrollbar` for clean swipeable category chips without visual scrollbar noise.
 - **Utility classes:**
-  - `.paper-stage` — `#ebe5da` preview backdrop with `1px` warm border.
-  - `.quote-canvas-frame` — subtle physical paper lift solely for the quote preview card.
+  - `.paper-stage` — `#e6e9e5` preview backdrop with `1px` cool hairline border.
+  - `.quote-canvas-frame` — subtle physical sheet lift solely for the quote preview card.
   - `.devanagari-input` — matra-safe Devanagari editor styling.
-  - `.calm-scrollbar` — thin warm scrollbar for desktop overflow panels.
+  - `.calm-scrollbar` — thin slate scrollbar for desktop overflow panels.
   - `.no-scrollbar` — hidden scrollbar for horizontal strips.
   - `.safe-top` / `.safe-bottom` — safe-area padding helpers.
   - `.tabular-nums-clean` — numeric alignment helper.

@@ -1,14 +1,17 @@
 import { useRef, useState } from 'react';
 import type { CSSProperties, ChangeEvent } from 'react';
-import { Check, ImagePlus } from 'lucide-react';
+import { Check, ImagePlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BACKGROUND_CATEGORIES, BACKGROUNDS } from '@/data/backgrounds';
-import type { BackgroundCategory, BackgroundItem } from '@/types/quote';
+import type { BackgroundCategory, BackgroundItem, UploadedImageItem } from '@/types/quote';
 
 export interface BackgroundPanelProps {
   selectedId: string;
-  uploadedImageUrl: string | null;
+  selectedUploadedImageId?: string;
+  recentUploads: UploadedImageItem[];
   onSelectBackground: (bg: BackgroundItem) => void;
+  onSelectRecentUpload: (item: UploadedImageItem) => void;
+  onDeleteRecentUpload: (id: string) => void;
   onUploadPhoto: (file: File) => void;
 }
 
@@ -175,8 +178,11 @@ function ProceduralOrnament({ bg }: { bg: BackgroundItem }) {
 
 export function BackgroundPanel({
   selectedId,
-  uploadedImageUrl,
+  selectedUploadedImageId,
+  recentUploads,
   onSelectBackground,
+  onSelectRecentUpload,
+  onDeleteRecentUpload,
   onUploadPhoto,
 }: BackgroundPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -187,7 +193,7 @@ export function BackgroundPanel({
       ? BACKGROUNDS
       : BACKGROUNDS.filter((item) => item.category === activeCategory);
 
-  const isUploadedSelected =
+  const isUploadKindSelected =
     selectedId === UPLOAD_TILE_ID || selectedId === 'upload';
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -196,20 +202,6 @@ export function BackgroundPanel({
       onUploadPhoto(file);
     }
     event.target.value = '';
-  };
-
-  const handleReselectUpload = () => {
-    if (!uploadedImageUrl) return;
-    onSelectBackground({
-      id: UPLOAD_TILE_ID,
-      name: 'My photo',
-      category: 'paper',
-      kind: 'photo',
-      src: uploadedImageUrl,
-      recommendedTextColor: 'white',
-      recommendedDim: 0.35,
-      tone: 'neutral',
-    });
   };
 
   return (
@@ -233,6 +225,77 @@ export function BackgroundPanel({
           <span>Upload Photo</span>
         </Button>
       </div>
+
+      {recentUploads.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            Recent
+          </h3>
+          <div
+            role="group"
+            aria-label="Recent uploaded photos"
+            className="no-scrollbar -mx-1 flex items-start gap-2.5 overflow-x-auto px-1 pb-1"
+          >
+            {recentUploads.map((item) => {
+              const isSelected =
+                isUploadKindSelected && selectedUploadedImageId === item.id;
+              return (
+                <div key={item.id} className="relative w-[76px] shrink-0">
+                  <button
+                    type="button"
+                    aria-label={item.name}
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectRecentUpload(item)}
+                    className="group flex w-full flex-col gap-1 text-left focus-visible:outline-none"
+                  >
+                    <span
+                      className={
+                        isSelected
+                          ? 'relative block aspect-[4/5] w-full overflow-hidden rounded-xl border-2 border-primary ring-2 ring-primary/25 transition-calm group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card'
+                          : 'relative block aspect-[4/5] w-full overflow-hidden rounded-xl border border-border transition-calm group-hover:border-border-strong group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card'
+                      }
+                    >
+                      <img
+                        src={item.url}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                      {isSelected ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-1 left-1 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm"
+                        >
+                          <Check className="size-3" strokeWidth={2.75} />
+                        </span>
+                      ) : null}
+                    </span>
+                    <span
+                      className={
+                        isSelected
+                          ? 'truncate px-0.5 text-[11px] font-semibold text-primary'
+                          : 'truncate px-0.5 text-[11px] font-medium text-muted-foreground'
+                      }
+                    >
+                      {item.name}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Remove uploaded photo"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onDeleteRecentUpload(item.id);
+                    }}
+                    className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-foreground/75 text-background shadow-sm transition-colors duration-[180ms] ease-out hover:bg-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-card motion-reduce:transition-none"
+                  >
+                    <X className="size-3" strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div className="relative">
         <div
@@ -286,47 +349,6 @@ export function BackgroundPanel({
         aria-label="Choose background"
         className="grid grid-cols-3 gap-2.5 sm:grid-cols-4"
       >
-        {uploadedImageUrl ? (
-          <button
-            type="button"
-            aria-label="My photo"
-            aria-pressed={isUploadedSelected}
-            onClick={handleReselectUpload}
-            className="group flex flex-col gap-1.5 text-left focus-visible:outline-none"
-          >
-            <span
-              className={
-                isUploadedSelected
-                  ? 'relative block aspect-[4/5] w-full overflow-hidden rounded-xl border-2 border-primary ring-2 ring-primary/25 transition-calm group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card'
-                  : 'relative block aspect-[4/5] w-full overflow-hidden rounded-xl border border-border transition-calm group-hover:border-border-strong group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card'
-              }
-            >
-              <img
-                src={uploadedImageUrl}
-                alt="My photo"
-                className="h-full w-full object-cover"
-              />
-              {isUploadedSelected ? (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm"
-                >
-                  <Check className="size-3.5" strokeWidth={2.75} />
-                </span>
-              ) : null}
-            </span>
-            <span
-              className={
-                isUploadedSelected
-                  ? 'truncate px-0.5 text-xs font-semibold text-primary'
-                  : 'truncate px-0.5 text-xs font-medium text-muted-foreground'
-              }
-            >
-              My photo
-            </span>
-          </button>
-        ) : null}
-
         {visibleBackgrounds.map((bg) => {
           const isSelected = selectedId === bg.id;
           return (

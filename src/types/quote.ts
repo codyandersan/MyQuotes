@@ -28,7 +28,10 @@ export type FontId =
   | 'tiro'
   | 'kalam'
   | 'rozha'
-  | 'yatra';
+  | 'yatra'
+  | 'amita'
+  | 'tillana'
+  | 'inknut';
 
 export type TextColorId =
   | 'ink'
@@ -145,3 +148,9 @@ export interface BackupPayload {
   uploadedImages: Record<string, string>;
 }
 
+export interface UploadedImageItem {
+  id: string;
+  name: string;
+  createdAt: number;
+  url: string;
+}

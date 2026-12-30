@@ -1,4 +1,11 @@
-import type { AppSettings, BackupPayload, QuoteCardState, SavedQuoteEntry } from '@/types/quote';
+import { evictImageCache } from '@/lib/renderCard';
+import type {
+  AppSettings,
+  BackupPayload,
+  QuoteCardState,
+  SavedQuoteEntry,
+  UploadedImageItem,
+} from '@/types/quote';
 
 const DRAFT_KEY = 'myquote:draft:v1';
 const SETTINGS_KEY = 'myquote:settings:v1';
@@ -234,17 +241,76 @@ function openAssetDb(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
+interface StoredImageRecord {
+  id: string;
+  blob: Blob;
+  name: string;
+  createdAt: number;
+}
+
+const MAX_UPLOAD_NAME_LENGTH = 32;
+
+function normalizeImageName(rawName: string | undefined): string {
+  const trimmed = (rawName ?? '').replace(/\s+/g, ' ').trim();
+  if (!trimmed) return 'Photo';
+  return trimmed.slice(0, MAX_UPLOAD_NAME_LENGTH).trim();
+}
+
+function extractImageRecord(id: string, record: unknown): StoredImageRecord | null {
+  if (record instanceof Blob) {
+    return {
+      id,
+      blob: record,
+      name: 'Photo',
+      createdAt: 0,
+    };
+  }
+
+  if (isRecord(record) && record.blob instanceof Blob) {
+    const recordId = typeof record.id === 'string' && record.id.length > 0 ? record.id : id;
+    const createdAt =
+      typeof record.createdAt === 'number' && Number.isFinite(record.createdAt)
+        ? record.createdAt
+        : 0;
+    const name = typeof record.name === 'string' ? normalizeImageName(record.name) : 'Photo';
+    return {
+      id: recordId,
+      blob: record.blob,
+      name,
+      createdAt,
+    };
+  }
+
+  return null;
+}
+
+function getOrCreateObjectUrl(id: string, blob: Blob): string {
+  const cached = objectUrlCache.get(id);
+  if (cached) return cached;
+  const url = URL.createObjectURL(blob);
+  objectUrlCache.set(id, url);
+  return url;
+}
+
 export async function saveUploadedImage(
   file: Blob,
   preferredId?: string,
 ): Promise<string> {
   const id = preferredId ?? `upload-${createQuoteId()}`;
+  const name = file instanceof File ? normalizeImageName(file.name) : 'Photo';
+  const createdAt = Date.now();
+  const record: StoredImageRecord = {
+    id,
+    blob: file,
+    name,
+    createdAt,
+  };
   const db = await openAssetDb();
 
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(IMAGE_STORE, 'readwrite');
     const store = tx.objectStore(IMAGE_STORE);
-    store.put(file, id);
+    store.put(record, id);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error('Failed storing uploaded image.'));
     tx.onabort = () => reject(tx.error ?? new Error('Image storage transaction aborted.'));
@@ -262,7 +328,7 @@ export async function getUploadedImageUrl(id: string): Promise<string | null> {
 
   try {
     const db = await openAssetDb();
-    const record = await new Promise<unknown>((resolve, reject) => {
+    const raw = await new Promise<unknown>((resolve, reject) => {
       const tx = db.transaction(IMAGE_STORE, 'readonly');
       const store = tx.objectStore(IMAGE_STORE);
       const req = store.get(id);
@@ -270,10 +336,9 @@ export async function getUploadedImageUrl(id: string): Promise<string | null> {
       req.onerror = () => reject(req.error ?? new Error('Failed reading uploaded image.'));
     });
 
-    if (record instanceof Blob) {
-      const url = URL.createObjectURL(record);
-      objectUrlCache.set(id, url);
-      return url;
+    const normalized = extractImageRecord(id, raw);
+    if (normalized) {
+      return getOrCreateObjectUrl(id, normalized.blob);
     }
     return null;
   } catch (err) {
@@ -282,9 +347,50 @@ export async function getUploadedImageUrl(id: string): Promise<string | null> {
   }
 }
 
+export async function listUploadedImagesAsync(): Promise<UploadedImageItem[]> {
+  try {
+    const db = await openAssetDb();
+    const items = await new Promise<UploadedImageItem[]>((resolve, reject) => {
+      const results: UploadedImageItem[] = [];
+      const tx = db.transaction(IMAGE_STORE, 'readonly');
+      const store = tx.objectStore(IMAGE_STORE);
+      const req = store.openCursor();
+
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) {
+          resolve(results);
+          return;
+        }
+        const key = typeof cursor.key === 'string' ? cursor.key : String(cursor.key);
+        const normalized = extractImageRecord(key, cursor.value);
+        if (normalized) {
+          results.push({
+            id: key,
+            name: normalized.name,
+            createdAt: normalized.createdAt,
+            url: getOrCreateObjectUrl(key, normalized.blob),
+          });
+        }
+        cursor.continue();
+      };
+
+      req.onerror = () => {
+        reject(req.error ?? new Error('Failed listing uploaded images.'));
+      };
+    });
+
+    return items.sort((a, b) => b.createdAt - a.createdAt);
+  } catch (err) {
+    console.warn('Failed listing uploaded images from IndexedDB:', err);
+    return [];
+  }
+}
+
 export function revokeUploadedImageUrl(id: string): void {
   const existing = objectUrlCache.get(id);
   if (existing) {
+    evictImageCache(existing);
     URL.revokeObjectURL(existing);
     objectUrlCache.delete(id);
   }
@@ -303,6 +409,26 @@ export async function deleteUploadedImage(id: string): Promise<void> {
     });
   } catch (err) {
     console.warn(`Failed deleting uploaded image "${id}" from IndexedDB:`, err);
+  }
+}
+
+export async function deleteUploadedImageAsync(id: string): Promise<UploadedImageItem[]> {
+  revokeUploadedImageUrl(id);
+  try {
+    const db = await openAssetDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(IMAGE_STORE, 'readwrite');
+      const store = tx.objectStore(IMAGE_STORE);
+      store.delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed deleting uploaded image.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Delete image transaction aborted.'));
+    });
+
+    return await listUploadedImagesAsync();
+  } catch (err) {
+    console.warn(`Failed deleting uploaded image "${id}" from IndexedDB:`, err);
+    throw err;
   }
 }
 
@@ -468,7 +594,7 @@ export async function requestPersistentStorage(): Promise<boolean> {
 async function getUploadedImageBlob(id: string): Promise<Blob | null> {
   try {
     const db = await openAssetDb();
-    const record = await new Promise<unknown>((resolve, reject) => {
+    const raw = await new Promise<unknown>((resolve, reject) => {
       const tx = db.transaction(IMAGE_STORE, 'readonly');
       const store = tx.objectStore(IMAGE_STORE);
       const req = store.get(id);
@@ -476,7 +602,8 @@ async function getUploadedImageBlob(id: string): Promise<Blob | null> {
       req.onerror = () => reject(req.error ?? new Error('Failed reading uploaded image blob.'));
     });
 
-    return record instanceof Blob ? record : null;
+    const normalized = extractImageRecord(id, raw);
+    return normalized ? normalized.blob : null;
   } catch (err) {
     console.warn(`Failed reading uploaded image blob "${id}" from IndexedDB:`, err);
     return null;

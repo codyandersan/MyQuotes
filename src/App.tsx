@@ -30,9 +30,11 @@ import {
   createQuoteId,
   createSnippet,
   deleteSavedQuoteAsync,
+  deleteUploadedImageAsync,
   exportLibraryBackup,
   getUploadedImageUrl,
   importLibraryBackup,
+  listUploadedImagesAsync,
   loadDraft,
   loadSavedQuotesAsync,
   loadSettings,
@@ -48,6 +50,7 @@ import type {
   QuoteCardState,
   SavedQuoteEntry,
   TabId,
+  UploadedImageItem,
 } from "@/types/quote"
 
 const UPLOAD_TILE_ID = "uploaded-photo"
@@ -114,6 +117,8 @@ export function App() {
     return resolveInitialBackground(base)
   })
   const [savedQuotes, setSavedQuotes] = useState<SavedQuoteEntry[]>([])
+  const [recentUploads, setRecentUploads] = useState<UploadedImageItem[]>([])
+  const [isPreviewCompacted, setIsPreviewCompacted] = useState(false)
   const [activeTab, setActiveTab] = useState<TabId>("write")
   const [uploadedAsset, setUploadedAsset] = useState<{
     id: string
@@ -149,6 +154,36 @@ export function App() {
     }
   }, [])
 
+  // Smoothly compact the sticky preview on mobile/tablet scroll with hysteresis.
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    let rafId: number | null = null
+
+    const evaluateScroll = () => {
+      rafId = null
+      const y = window.scrollY
+      setIsPreviewCompacted((prev) => {
+        if (!prev && y > 48) return true
+        if (prev && y < 16) return false
+        return prev
+      })
+    }
+
+    const onScroll = () => {
+      if (rafId !== null) return
+      rafId = window.requestAnimationFrame(evaluateScroll)
+    }
+
+    evaluateScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId)
+      }
+    }
+  }, [])
+
   // Load saved quotes asynchronously from IndexedDB (with one-time legacy migration).
   useEffect(() => {
     let cancelled = false
@@ -160,6 +195,23 @@ export function App() {
       })
       .catch((err) => {
         console.warn("Could not load saved quotes:", err)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Load recent uploaded background photos from IndexedDB on mount.
+  useEffect(() => {
+    let cancelled = false
+    listUploadedImagesAsync()
+      .then((items) => {
+        if (!cancelled) {
+          setRecentUploads(items)
+        }
+      })
+      .catch((err) => {
+        console.warn("Could not load recent uploaded photos:", err)
       })
     return () => {
       cancelled = true
@@ -201,9 +253,10 @@ export function App() {
     }
   }, [state.uploadedImageId])
 
-  const uploadedImageUrl = state.uploadedImageId
-    ? uploadedAsset?.url ?? null
-    : null
+  const uploadedImageUrl =
+    state.uploadedImageId && uploadedAsset?.id === state.uploadedImageId
+      ? uploadedAsset.url
+      : null
 
   const activeBackground: BackgroundItem | null = useMemo(() => {
     if (state.backgroundKind === "upload") return null
@@ -261,6 +314,8 @@ export function App() {
         if (!url) {
           throw new Error("Could not read uploaded photo back.")
         }
+        const nextUploads = await listUploadedImagesAsync()
+        setRecentUploads(nextUploads)
         setUploadedAsset({ id, url })
         setShareFeedback(null)
         setState((prev) => ({
@@ -285,6 +340,60 @@ export function App() {
       }
     },
     [showNotice]
+  )
+
+  const handleSelectRecentUpload = useCallback((item: UploadedImageItem) => {
+    setUploadedAsset({ id: item.id, url: item.url })
+    setShareFeedback(null)
+    setState((prev) => ({
+      ...prev,
+      backgroundId: UPLOAD_TILE_ID,
+      backgroundKind: "upload",
+      uploadedImageId: item.id,
+      textColorId: "white",
+      dim: 0.35,
+      updatedAt: Date.now(),
+    }))
+  }, [])
+
+  const handleDeleteRecentUpload = useCallback(
+    async (id: string) => {
+      try {
+        const next = await deleteUploadedImageAsync(id)
+        setRecentUploads(next)
+        if (state.uploadedImageId === id) {
+          setUploadedAsset(null)
+          const fallback = BACKGROUNDS[0]
+          setState((prev) => {
+            if (prev.uploadedImageId !== id) return prev
+            if (fallback) {
+              return {
+                ...prev,
+                backgroundId: fallback.id,
+                backgroundKind: fallback.kind,
+                uploadedImageId: undefined,
+                textColorId: fallback.recommendedTextColor,
+                dim: fallback.recommendedDim,
+                updatedAt: Date.now(),
+              }
+            }
+            return {
+              ...prev,
+              uploadedImageId: undefined,
+              updatedAt: Date.now(),
+            }
+          })
+        }
+        showNotice({ kind: "info", message: "Photo removed." })
+      } catch (err) {
+        console.warn("Failed removing uploaded photo:", err)
+        showNotice({
+          kind: "error",
+          message: "Could not remove photo. Please try again.",
+        })
+      }
+    },
+    [showNotice, state.uploadedImageId]
   )
 
   const persistSnapshot = useCallback(async (): Promise<boolean> => {
@@ -536,6 +645,8 @@ export function App() {
     if (result.settingsUpdated) {
       setSettings(result.settings)
     }
+    const nextUploads = await listUploadedImagesAsync()
+    setRecentUploads(nextUploads)
     return {
       importedQuotes: result.importedQuotes,
       importedImages: result.importedImages,
@@ -555,12 +666,19 @@ export function App() {
       />
 
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 pt-4 safe-bottom sm:px-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,460px)_minmax(0,480px)] lg:items-start lg:justify-between lg:gap-8 lg:py-8">
-        <div className="w-full lg:sticky lg:top-20 lg:max-w-[460px]">
+        <div
+          className={`sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 bg-background px-4 py-1 transition-[max-height,padding,border-color] duration-200 ease-out motion-reduce:transition-none sm:-mx-6 sm:px-6 lg:top-[calc(3.5rem+1.5rem)] lg:mx-0 lg:w-full lg:max-w-[460px] lg:border-b-0 lg:bg-transparent lg:p-0 ${
+            isPreviewCompacted
+              ? "border-b border-border"
+              : "border-b border-transparent"
+          }`}
+        >
           <PreviewCard
             state={state}
             background={activeBackground}
             uploadedImageUrl={uploadedImageUrl}
             signature={effectiveSignature}
+            isCompacted={isPreviewCompacted}
           />
         </div>
 
@@ -591,8 +709,13 @@ export function App() {
             {activeTab === "background" && (
               <BackgroundPanel
                 selectedId={selectedBackgroundId}
-                uploadedImageUrl={uploadedImageUrl}
+                selectedUploadedImageId={state.uploadedImageId}
+                recentUploads={recentUploads}
                 onSelectBackground={handleSelectBackground}
+                onSelectRecentUpload={handleSelectRecentUpload}
+                onDeleteRecentUpload={(id) => {
+                  void handleDeleteRecentUpload(id)
+                }}
                 onUploadPhoto={(file) => {
                   void handleUploadPhoto(file)
                 }}
