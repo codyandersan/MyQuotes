@@ -8,7 +8,7 @@ interface HeaderProps {
 
 export function Header({ savedCount, onOpenSaved, onOpenSettings }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-2.5">
           <svg

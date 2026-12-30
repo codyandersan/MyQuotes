@@ -118,7 +118,6 @@ export function App() {
   })
   const [savedQuotes, setSavedQuotes] = useState<SavedQuoteEntry[]>([])
   const [recentUploads, setRecentUploads] = useState<UploadedImageItem[]>([])
-  const [isPreviewCompacted, setIsPreviewCompacted] = useState(false)
   const [activeTab, setActiveTab] = useState<TabId>("write")
   const [uploadedAsset, setUploadedAsset] = useState<{
     id: string
@@ -153,44 +152,6 @@ export function App() {
       }
     }
   }, [])
-
-  // Drive sticky preview compaction smoothly via GPU transform without changing layout height.
-  useEffect(() => {
-    if (typeof window === "undefined") return
-    let rafId: number | null = null
-
-    const evaluateScroll = () => {
-      rafId = null
-      const y = window.scrollY
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight
-      if (maxScroll < 80) {
-        setIsPreviewCompacted(false)
-        return
-      }
-      setIsPreviewCompacted((prev) => {
-        if (!prev && y > 88) return true
-        if (prev && y < 24) return false
-        return prev
-      })
-    }
-
-    const onScroll = () => {
-      if (rafId !== null) return
-      rafId = window.requestAnimationFrame(evaluateScroll)
-    }
-
-    evaluateScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    window.addEventListener("resize", onScroll, { passive: true })
-    return () => {
-      window.removeEventListener("scroll", onScroll)
-      window.removeEventListener("resize", onScroll)
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId)
-      }
-    }
-  }, [activeTab])
 
   // Load saved quotes asynchronously from IndexedDB (with one-time legacy migration).
   useEffect(() => {
@@ -666,51 +627,36 @@ export function App() {
     state.backgroundKind === "upload" ? UPLOAD_TILE_ID : state.backgroundId
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground lg:h-auto lg:min-h-dvh lg:overflow-visible">
       <Header
         savedCount={savedQuotes.length}
         onOpenSaved={() => setSavedOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 pt-4 safe-bottom sm:px-6 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,460px)_minmax(0,480px)] lg:items-start lg:justify-between lg:gap-8 lg:py-8">
-        <div className="relative h-[288px] shrink-0 sm:h-[348px] md:h-[408px] lg:sticky lg:top-[calc(3.5rem+1.5rem)] lg:h-auto lg:w-full lg:max-w-[460px]">
-          <div
-            className={
-              isPreviewCompacted
-                ? "fixed inset-x-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-20 border-b border-border bg-background lg:static lg:border-b-0 lg:bg-transparent"
-                : "relative z-10 w-full"
-            }
-          >
-            <div
-              className={
-                isPreviewCompacted
-                  ? "mx-auto w-full max-w-xl px-4 py-1.5 sm:px-6 lg:max-w-none lg:p-0"
-                  : "w-full"
-              }
-            >
-              <PreviewCard
-                state={state}
-                background={activeBackground}
-                uploadedImageUrl={uploadedImageUrl}
-                signature={effectiveSignature}
-                isCompacted={isPreviewCompacted}
-              />
-            </div>
-          </div>
+      <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-2.5 px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-3 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,460px)_minmax(0,480px)] lg:items-start lg:justify-between lg:gap-8 lg:px-6 lg:py-8">
+        <div className="w-full shrink-0 lg:sticky lg:top-[calc(3.5rem+1.5rem)] lg:max-w-[460px]">
+          <PreviewCard
+            state={state}
+            background={activeBackground}
+            uploadedImageUrl={uploadedImageUrl}
+            signature={effectiveSignature}
+          />
         </div>
 
         <section
           aria-label="Quote controls"
-          className="flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card lg:max-w-[480px]"
+          className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card lg:max-w-[480px] lg:flex-none lg:overflow-visible"
         >
-          <TabBar activeTab={activeTab} onChange={setActiveTab} />
+          <div className="shrink-0">
+            <TabBar activeTab={activeTab} onChange={setActiveTab} />
+          </div>
 
           <div
             id={`tabpanel-${activeTab === "share" ? "export" : activeTab}`}
             role="tabpanel"
             aria-labelledby={`tab-${activeTab === "share" ? "export" : activeTab}`}
-            className="p-4 sm:p-5"
+            className="calm-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 lg:overflow-visible"
           >
             {activeTab === "write" && (
               <WritePanel
