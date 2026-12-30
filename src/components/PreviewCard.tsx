@@ -79,24 +79,24 @@ export function PreviewCard({
 
   const aspectClass =
     state.aspectRatio === "4:5"
-      ? isCompacted
-        ? "aspect-[4/5] w-auto max-w-full max-h-[168px] lg:max-h-none lg:w-full"
-        : "aspect-[4/5] w-auto max-w-full max-h-[300px] sm:max-h-[380px] md:max-h-[460px] lg:max-h-none lg:w-full"
-      : isCompacted
-        ? "aspect-square w-auto max-w-full max-h-[168px] lg:max-h-none lg:w-full"
-        : "aspect-square w-auto max-w-full max-h-[290px] sm:max-h-[360px] md:max-h-[420px] lg:max-h-none lg:w-full"
+      ? "aspect-[4/5] w-auto max-w-full max-h-[264px] sm:max-h-[320px] md:max-h-[376px] lg:max-h-none lg:w-full"
+      : "aspect-square w-auto max-w-full max-h-[260px] sm:max-h-[316px] md:max-h-[372px] lg:max-h-none lg:w-full"
 
-  const stagePaddingClass = isCompacted
-    ? "px-3 py-1.5 lg:p-6"
-    : "p-3 sm:p-4 lg:p-6"
+  const stageClass = isCompacted
+    ? "paper-stage flex h-[168px] w-full flex-col items-center justify-center overflow-hidden rounded-xl lg:h-auto lg:p-6"
+    : "paper-stage flex h-[288px] w-full flex-col items-center justify-center overflow-hidden rounded-xl p-3 sm:h-[348px] sm:p-4 md:h-[408px] lg:h-auto lg:p-6"
+
+  const scaleClass = isCompacted
+    ? "origin-center scale-[0.58] sm:scale-[0.48] md:scale-[0.41] lg:scale-100 transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none"
+    : "origin-center scale-100 transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none"
 
   return (
     <section
       aria-label="Live quote card preview"
-      className={`paper-stage flex w-full flex-col items-center justify-center rounded-xl transition-[max-height,padding,border-color] duration-200 ease-out motion-reduce:transition-none ${stagePaddingClass}`}
+      className={stageClass}
     >
       <div
-        className={`quote-canvas-frame relative overflow-hidden rounded-md bg-stage transition-[max-height,padding,border-color] duration-200 ease-out motion-reduce:transition-none ${aspectClass}`}
+        className={`quote-canvas-frame relative overflow-hidden rounded-md bg-stage ${aspectClass} ${scaleClass}`}
       >
         <canvas
           ref={canvasRef}
